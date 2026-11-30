@@ -10,6 +10,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+RUN DJANGO_SECRET_KEY=collectstatic-only \
+    POSTGRES_DB=unused POSTGRES_USER=unused POSTGRES_PASSWORD=unused \
+    python manage.py collectstatic --noinput
+
 RUN useradd --create-home appuser
 USER appuser
 
