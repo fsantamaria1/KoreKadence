@@ -28,6 +28,30 @@ DEBUG = config("DJANGO_DEBUG", default="False", cast=bool)
 
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="", cast=Csv())
 
+# HTTPS and security settings
+# On by default; set DJANGO_HTTPS=False in local development
+HTTPS = config("DJANGO_HTTPS", default=True, cast=bool)
+
+SECURE_SSL_REDIRECT = HTTPS
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
+
+# Let health checks work over plain HTTP (hosting platforms often check this way)
+SECURE_REDIRECT_EXEMPT = [r"^api/health"]
+
+# How long browsers should remember to only use HTTPS for this site
+SECURE_HSTS_SECONDS = config("DJANGO_HSTS_SECONDS", default=0, cast=int)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = config("DJANGO_HSTS_INCLUDE_SUBDOMAINS", default=False, cast=bool)
+SECURE_HSTS_PRELOAD = config("DJANGO_HSTS_PRELOAD", default=False, cast=bool)
+
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+# Only set this when running behind a proxy that handles HTTPS (most hosting setups)
+if config("DJANGO_BEHIND_PROXY", default=False, cast=bool):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+CSRF_TRUSTED_ORIGINS = config("DJANGO_CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+
 
 # Application definition
 
@@ -138,6 +162,9 @@ STORAGES = {
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': config(
+            "DJANGO_EMAIL_BACKEND",
+            default="django.core.mail.backends.smtp.EmailBackend",
+        ),
     },
 }
