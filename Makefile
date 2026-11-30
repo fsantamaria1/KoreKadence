@@ -22,4 +22,7 @@ prod-db-connections:
 prod-db-ssl:
 	$(PROD) exec db psql -U korekadence -c "SELECT ssl, version FROM pg_stat_ssl JOIN pg_stat_activity USING (pid) WHERE datname = 'korekadence' AND pid <> pg_backend_pid();"
 
-.PHONY: dev prod prod-down prod-migrate prod-superuser prod-db-connections prod-db-ssl
+loadtest:
+	docker run --rm -i --network host -v "$(CURDIR)/loadtest:/scripts" grafana/k6 run /scripts/health_db.js
+
+.PHONY: dev prod prod-down prod-migrate prod-superuser prod-db-connections prod-db-ssl loadtest
