@@ -1,0 +1,33 @@
+name: korekadence-prod
+
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env.prod
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+
+  # Local testing only. In production, Postgres runs on a VM and this service is not started.
+  db:
+    image: postgres:18
+    profiles: ["local-db"]
+    command: >
+      -c ssl=on
+      -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+      -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+    env_file: ./backend/.env.prod
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

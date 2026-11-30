@@ -28,6 +28,30 @@ DEBUG = config("DJANGO_DEBUG", default="False", cast=bool)
 
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="", cast=Csv())
 
+# HTTPS and security settings
+# On by default; set DJANGO_HTTPS=False in local development
+HTTPS = config("DJANGO_HTTPS", default=True, cast=bool)
+
+SECURE_SSL_REDIRECT = HTTPS
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
+
+# Let health checks work over plain HTTP (hosting platforms often check this way)
+SECURE_REDIRECT_EXEMPT = [r"^api/health"]
+
+# How long browsers should remember to only use HTTPS for this site
+SECURE_HSTS_SECONDS = config("DJANGO_HSTS_SECONDS", default=0, cast=int)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = config("DJANGO_HSTS_INCLUDE_SUBDOMAINS", default=False, cast=bool)
+SECURE_HSTS_PRELOAD = config("DJANGO_HSTS_PRELOAD", default=False, cast=bool)
+
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+# Only set this when running behind a proxy that handles HTTPS (most hosting setups)
+if config("DJANGO_BEHIND_PROXY", default=False, cast=bool):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+CSRF_TRUSTED_ORIGINS = config("DJANGO_CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+
 
 # Application definition
 
@@ -42,6 +66,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -81,6 +106,17 @@ DATABASES = {
         "PASSWORD": config("POSTGRES_PASSWORD"),
         "HOST": config("POSTGRES_HOST", default="db"),
         "PORT": config("POSTGRES_PORT", default="5432"),
+        "OPTIONS": {
+            # Encrypt the connection; set POSTGRES_SSLMODE=disable for local development
+            "sslmode": config("POSTGRES_SSLMODE", default="require"),
+            "pool": {
+                "min_size": config("POSTGRES_POOL_MIN_SIZE", default=2, cast=int),
+                # One connection per Gunicorn thread, so threads never wait for one
+                "max_size": config("GUNICORN_THREADS", default=4, cast=int),
+                # Seconds to wait for a free connection before giving up
+                "timeout": config("POSTGRES_POOL_TIMEOUT", default=10, cast=int),
+            },
+        },
     }
 }
 
@@ -120,6 +156,16 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 
 # Email
@@ -127,6 +173,9 @@ STATIC_URL = 'static/'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': config(
+            "DJANGO_EMAIL_BACKEND",
+            default="django.core.mail.backends.smtp.EmailBackend",
+        ),
     },
 }
