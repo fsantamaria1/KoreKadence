@@ -106,6 +106,17 @@ DATABASES = {
         "PASSWORD": config("POSTGRES_PASSWORD"),
         "HOST": config("POSTGRES_HOST", default="db"),
         "PORT": config("POSTGRES_PORT", default="5432"),
+        "OPTIONS": {
+            # Encrypt the connection; set POSTGRES_SSLMODE=disable for local development
+            "sslmode": config("POSTGRES_SSLMODE", default="require"),
+            "pool": {
+                "min_size": config("POSTGRES_POOL_MIN_SIZE", default=2, cast=int),
+                # One connection per Gunicorn thread, so threads never wait for one
+                "max_size": config("GUNICORN_THREADS", default=4, cast=int),
+                # Seconds to wait for a free connection before giving up
+                "timeout": config("POSTGRES_POOL_TIMEOUT", default=10, cast=int),
+            },
+        },
     }
 }
 
