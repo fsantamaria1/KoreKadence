@@ -6,33 +6,23 @@ from .models import User
 
 
 class UserCreationForm(AdminUserCreationForm):
-    class Meta:
+    class Meta(AdminUserCreationForm.Meta):
         model = User
-        fields = ("email", "first_name", "last_name")
+        fields = ("username", "email", "first_name", "last_name")
 
 
 class UserEditForm(UserChangeForm):
-    class Meta:
+    class Meta(UserChangeForm.Meta):
         model = User
-        fields = "__all__"
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     form = UserEditForm
     add_form = UserCreationForm
-    ordering = ("email",)
-    list_display = ("email", "first_name", "last_name", "is_staff")
-    search_fields = ("email", "first_name", "last_name")
-    fieldsets = (
-        (None, {"fields": ("email", "password")}),
-        ("Personal info", {"fields": ("first_name", "last_name")}),
-        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
-        ("Important dates", {"fields": ("last_login", "date_joined")}),
-    )
     add_fieldsets = (
         (None, {
             "classes": ("wide",),
-            "fields": ("email", "first_name", "last_name", "usable_password", "password1", "password2"),
+            "fields": ("username", "email", "first_name", "last_name", "usable_password", "password1", "password2"),
         }),
     )
