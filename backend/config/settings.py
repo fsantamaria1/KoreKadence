@@ -62,7 +62,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'accounts'
+    'accounts',
+    'cohorts'
 ]
 
 AUTH_USER_MODEL = "accounts.User"
