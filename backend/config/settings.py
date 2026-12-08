@@ -63,9 +63,10 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'accounts',
-    'cohorts'
+    'cohorts',
 ]
 
+# Our own user model (accounts/models.py) instead of Django's default.
 AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
