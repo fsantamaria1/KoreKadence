@@ -25,4 +25,7 @@ prod-db-ssl:
 loadtest:
 	docker run --rm -i --network host -v "$(CURDIR)/loadtest:/scripts" grafana/k6 run /scripts/health_db.js
 
-.PHONY: dev prod prod-down prod-migrate prod-superuser prod-db-connections prod-db-ssl loadtest
+test:
+	docker compose run --rm backend python manage.py test
+
+.PHONY: dev prod prod-down prod-migrate prod-superuser prod-db-connections prod-db-ssl loadtest test
