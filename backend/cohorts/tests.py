@@ -3,7 +3,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.db.models import ProtectedError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Cohort, Participant
@@ -51,6 +51,14 @@ class ParticipantModelTests(TestCase):
             Participant.objects.create(user=user, cohort=make_cohort(2))
 
 
+# Tests run with DEBUG=False, where WhiteNoise's storage needs the file list
+# that `collectstatic` creates. Locally, the folder mount in docker-compose.yml
+# hides it, so loading a full admin page (with its CSS) would fail.
+# Plain storage doesn't need the list. Only affects these tests.
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
 # Integration tests for the participant search box (UserAdmin.get_search_results).
 class ParticipantSearchTests(TestCase):
     def setUp(self):
